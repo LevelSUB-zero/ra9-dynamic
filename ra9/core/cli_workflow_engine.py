@@ -13,6 +13,9 @@ from .enhanced_cli_ui import get_cli
 from .executor import execute_ra9_multi_agent
 from .engine import load_persona
 from ..router.query_classifier import classify_query, StructuredQuery
+from ..router.memory_intent import MemoryIntentClassifier
+from ..memory.working_memory import WorkingMemory
+from ..memory.gating import write_score_gate
 from ..memory.memory_manager import store_memory, store_semantic, store_reflective
 
 class CLIWorkflowEngine:
@@ -25,6 +28,9 @@ class CLIWorkflowEngine:
             "api_calls": 0,
             "tokens_generated": 0
         }
+        # Part A components (MIC + WM)
+        self._mic = MemoryIntentClassifier()
+        self._wm = WorkingMemory()
     
     def run_workflow(self, job_payload: Dict[str, Any]) -> Dict[str, Any]:
         """Run the complete workflow with CLI visualization"""
@@ -48,11 +54,24 @@ class CLIWorkflowEngine:
             self.cli.show_workflow_stage("initializing", "Loading persona and context...")
             time.sleep(0.5)  # Brief pause for visual effect
             
-            # Stage 1: Query Classification
+            # Stage 1: Fast Intent (MIC) + WM fast-path
             self.cli.show_workflow_stage("classifying", "Analyzing query intent and complexity...")
             start_time = time.time()
             
             try:
+                mic = self._mic.classify(text)
+                # WM fast read path
+                wm_hit = None
+                if mic.intent_present and mic.intent_type == "read" and mic.slot_key:
+                    wm_slot = self._wm.get(user_id or "session", mic.slot_key)
+                    if wm_slot is not None:
+                        wm_hit = wm_slot.value
+                # If explicit write, gate and store into WM immediately
+                if mic.intent_present and mic.intent_type == "write" and mic.slot_key and mic.slot_value:
+                    gate = write_score_gate(text, explicit=mic.explicit_write_flag)
+                    if gate.allowed:
+                        self._wm.put(user_id or "session", mic.slot_key, mic.slot_value, ttl=300.0, source="mic")
+                # Fall through to full classifier for broader routing
                 structured_query = classify_query(text, user_id=user_id)
                 self.performance_metrics["api_calls"] += 1
             except Exception as e:
@@ -64,6 +83,10 @@ class CLIWorkflowEngine:
             
             # Stage 2: Memory Fetch
             self.cli.show_workflow_stage("memory_fetch", "Retrieving relevant memories...")
+            # Display WM status and possible hit
+            wm_stats = self._wm.health()
+            if wm_stats.get("slots", 0) > 0:
+                self.cli.show_memory_status("working", wm_stats.get("slots", 0), "WM ready")
             self.cli.show_memory_status("episodic", 5, "Recent interactions loaded")
             self.cli.show_memory_status("semantic", 12, "Knowledge base indexed")
             self.cli.show_memory_status("reflective", 3, "Lessons learned retrieved")
