@@ -9,7 +9,7 @@ import os
 @dataclass
 class LLMConfig:
     provider: str = "gemini"  # "gemini" | "mock"
-    model: str = "gemini-2.5-flash"
+    model: str = "gemini-2.0-flash"
     temperature: float = 0.2
     max_tokens: int = 512
     top_p: float = 1.0
@@ -88,7 +88,7 @@ class LLMClient:
 
 def load_llm_config_from_env() -> LLMConfig:
     provider = os.getenv("RA9_LLM_PROVIDER", "gemini").lower()
-    model = os.getenv("RA9_LLM_MODEL", "gemini-2.5-flash")
+    model = os.getenv("RA9_LLM_MODEL", "gemini-2.0-flash")
     try:
         temperature = float(os.getenv("RA9_LLM_TEMPERATURE", "0.2"))
     except ValueError:

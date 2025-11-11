@@ -206,4 +206,4 @@ Thumbs.db
 
 # IDE files
 *.sublime-project
-*.sublime-workspace
+*.sublime-workspace\n# Large model artifacts\nmodels/\n*.pth

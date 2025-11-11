@@ -7,15 +7,27 @@ Simple interface to test the new workflow features
 import json
 import sys
 import os
+import time
 from typing import Dict, Any
 
 # Add the ra9 directory to the path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Import with absolute paths to avoid relative import issues
-from core.executor import execute_ra9_multi_agent
-from core.engine import load_persona
-from core.enhanced_cli_ui import get_cli
+# Set environment variables for Ollama
+os.environ.setdefault('RA9_LLM_PROVIDER', 'ollama')
+os.environ.setdefault('RA9_LLM_MODEL', 'qwen3:8b')
+os.environ.setdefault('OLLAMA_HOST', 'https://0b2091aaa142.ngrok-free.app')
+
+try:
+    # Import with absolute paths to avoid relative import issues
+    from ra9.core.executor import execute_ra9_multi_agent
+    from ra9.core.engine import load_persona
+    from ra9.core.enhanced_cli_ui import get_cli
+except ImportError as e:
+    print(f"❌ Import error: {e}")
+    print("Make sure you're running from the correct directory and all dependencies are installed.")
+    sys.exit(1)
 
 def show_help():
     """Show help information"""
