@@ -206,4 +206,22 @@ Thumbs.db
 
 # IDE files
 *.sublime-project
-*.sublime-workspace\n# Large model artifacts\nmodels/\n*.pth
+*.sublime-workspace
+
+# Large model artifacts (keep active model, ignore archived)
+models/
+!models/snn_model_80k_open_finetuned.pth
+data/models/archive/
+*.pth
+!smartnn_model.pth
+!snn_model_80k_open_finetuned.pth
+
+# Training data (keep examples, ignore large datasets)
+data/training/archive/
+data/training/*.jsonl
+!data/training/test_*.jsonl
+!data/training/real_*.jsonl
+
+# Old metrics
+*_metrics.json
+!metrics.json
